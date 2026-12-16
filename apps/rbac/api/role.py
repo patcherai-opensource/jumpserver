@@ -8,7 +8,7 @@ from orgs.utils import current_org
 from .permission import PermissionViewSet
 from ..filters import RoleFilter
 from ..models import Role, SystemRole, OrgRole, RoleBinding
-from ..serializers import RoleSerializer, RoleUserSerializer
+from ..serializers import RoleSerializer, OrgRoleSerializer, RoleUserSerializer
 
 __all__ = [
     'RoleViewSet', 'SystemRoleViewSet', 'OrgRoleViewSet',
@@ -124,6 +124,10 @@ class SystemRoleViewSet(RoleViewSet):
 
 class OrgRoleViewSet(RoleViewSet):
     perm_model = OrgRole
+    serializer_classes = {
+        **RoleViewSet.serializer_classes,
+        'default': OrgRoleSerializer,
+    }
 
     def get_queryset(self):
         qs = super().get_queryset().filter(scope='org')
