@@ -103,7 +103,9 @@ class QuerySetMixin:
         pk = self.kwargs.get(self.lookup_field)
         if not pk or is_uuid(pk) or pk.isdigit():
             return super().get_object()
-        return self.get_queryset().get(**{self.slug_field: pk})
+        obj = self.get_queryset().get(**{self.slug_field: pk})
+        self.check_object_permissions(self.request, obj)
+        return obj
 
     def limit_queryset_if_no_page(self, queryset):
         if self.request.query_params.get('format') in ['csv', 'xlsx']:
