@@ -1,4 +1,59 @@
+from django.contrib.auth.models import Permission
+from django.contrib.contenttypes.models import ContentType
 from django.test import TestCase
+
+from .api.role import OrgRoleViewSet
+from .models import Role, SystemRoleBinding
+from .serializers import OrgRoleSerializer
+
+
+class OrgRoleSerializerTests(TestCase):
+    def setUp(self):
+        self.role = Role.objects.create(name='org role', scope=Role.Scope.org)
+        content_type = ContentType.objects.get_for_model(
+            SystemRoleBinding, for_concrete_model=False
+        )
+        self.system_permission, _ = Permission.objects.get_or_create(
+            content_type=content_type, codename='add_systemrolebinding',
+            defaults={'name': 'Can add system role binding'}
+        )
+
+    def test_patch_cannot_change_scope_with_system_permission(self):
+        self.assertIs(OrgRoleViewSet.serializer_classes['default'], OrgRoleSerializer)
+        serializer = OrgRoleSerializer(
+            self.role, data={
+                'scope': Role.Scope.system,
+                'permissions': [self.system_permission.pk],
+            }, partial=True
+        )
+        self.assertFalse(serializer.is_valid())
+        self.assertIn('scope', serializer.errors)
+        self.role.refresh_from_db()
+        self.assertEqual(self.role.scope, Role.Scope.org)
+        self.assertFalse(self.role.permissions.exists())
+
+    def test_patch_without_scope_keeps_org_scope(self):
+        serializer = OrgRoleSerializer(
+            self.role, data={'name': 'renamed org role'}, partial=True
+        )
+        self.assertTrue(serializer.is_valid(), serializer.errors)
+        serializer.save()
+        self.role.refresh_from_db()
+        self.assertEqual(self.role.scope, Role.Scope.org)
+        self.assertEqual(self.role.name, 'renamed org role')
+
+    def test_create_defaults_to_org_scope_and_rejects_system_scope(self):
+        serializer = OrgRoleSerializer(data={'name': 'new org role'})
+        self.assertTrue(serializer.is_valid(), serializer.errors)
+        self.assertEqual(serializer.save().scope, Role.Scope.org)
+
+        serializer = OrgRoleSerializer(data={
+            'name': 'system role', 'scope': Role.Scope.system,
+            'permissions': [self.system_permission.pk],
+        })
+        self.assertFalse(serializer.is_valid())
+        self.assertIn('scope', serializer.errors)
+
 
 # Create your tests here.
 

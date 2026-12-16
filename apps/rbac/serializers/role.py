@@ -5,7 +5,7 @@ from common.serializers.fields import LabeledChoiceField
 from users.models import User
 from ..models import Role
 
-__all__ = ['RoleSerializer', 'RoleUserSerializer']
+__all__ = ['RoleSerializer', 'OrgRoleSerializer', 'RoleUserSerializer']
 
 
 class RoleSerializer(serializers.ModelSerializer):
@@ -28,6 +28,20 @@ class RoleSerializer(serializers.ModelSerializer):
             'display_name': {'label': _('Name')}
         }
         fields_unexport = ['permissions']
+
+
+class OrgRoleSerializer(RoleSerializer):
+    scope = LabeledChoiceField(
+        choices=Role.Scope.choices, label=_("Scope"), default=Role.Scope.org
+    )
+
+    def validate(self, attrs):
+        attrs.setdefault('scope', Role.Scope.org)
+        if attrs['scope'] != Role.Scope.org:
+            raise serializers.ValidationError({
+                'scope': _('Organization roles must use org scope.')
+            })
+        return attrs
 
 
 class RoleUserSerializer(serializers.ModelSerializer):
