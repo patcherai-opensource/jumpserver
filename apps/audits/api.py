@@ -337,6 +337,7 @@ class TicketAuditViewSet(OrgReadonlyModelViewSet):
 
 
 class UserSessionViewSet(CommonApiMixin, viewsets.ModelViewSet):
+    org_scoped = True
     http_method_names = ('get', 'post', 'head', 'options', 'trace')
     serializer_class = UserSessionSerializer
     filterset_class = UserSessionFilterSet
