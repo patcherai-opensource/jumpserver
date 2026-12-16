@@ -4,6 +4,8 @@ from users.models import User
 
 
 class UserQuerysetMixin:
+    org_scoped = True
+
     def get_queryset(self):
         queryset = User.get_org_users()
         return queryset

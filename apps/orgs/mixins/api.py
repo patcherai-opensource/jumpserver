@@ -38,7 +38,7 @@ class OrgQuerySetMixin:
 
 
 class OrgViewSetMixin(OrgQuerySetMixin):
-    pass
+    org_scoped = True
 
 
 class OrgModelViewSet(CommonApiMixin, OrgViewSetMixin, ModelViewSet):

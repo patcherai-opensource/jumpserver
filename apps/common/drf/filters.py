@@ -427,6 +427,13 @@ class NotOrRelFilterBackend(filters.BaseFilterBackend):
         _rel = request.query_params.get("_rel")
         if not _rel or _rel not in ("or", "not"):
             return queryset
+        # Changing the top-level WHERE would also negate/OR the tenant restriction.
+        # Check the model as well as the view: not all org-scoped APIs use OrgViewSetMixin.
+        if getattr(view, "org_scoped", False) or any(
+            field.name == "org_id" or getattr(field, "attname", None) == "org_id"
+            for field in queryset.model._meta.fields
+        ):
+            raise ValidationError({"_rel": "unsupported for organization-scoped queries"})
         if _rel == "not":
             queryset.query.where.negated = True
         elif _rel == "or":
